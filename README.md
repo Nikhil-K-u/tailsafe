@@ -28,6 +28,7 @@ TailSafe is a full-stack pet insurance management platform. Pet owners register 
 |---|---|
 | **Frontend** | Angular 21 (SSR + Express), NgRx Signals, Tailwind CSS 4, Chart.js / ng2-charts, Lucide icons, TypeScript 5.9 |
 | **Backend** | Java 17, Spring Boot 4, Spring Security (JWT in HttpOnly cookie), Spring Data JPA / Hibernate, Bean Validation, Lombok, springdoc-openapi |
+| **Mobile** | React Native 0.88 + Expo SDK 58 (Expo Router), over-the-air updates via EAS Update. See [`mobile/README.md`](mobile/README.md) |
 | **AI service** | Python 3.10, FastAPI, Google Gen AI SDK (Gemini), Pydantic, pypdf |
 | **Database** | MySQL 8.0 |
 | **Infrastructure** | Docker, Docker Compose, Nginx (reverse proxy, rate limiting, TLS), Let's Encrypt / Certbot |
@@ -182,6 +183,7 @@ tailsafe/
 │   └── src/app/
 │       ├── core/                    # models, services, stores, guards, interceptor, constants
 │       └── features/                # landing, auth, dashboard (owner), admin
+├── mobile/                          # React Native (Expo) app with EAS Update OTA, see mobile/README.md
 ├── tailsafe-ai/                     # FastAPI AI microservice
 │   └── app/
 │       ├── api/endpoints.py         # health, eligibility, receipt extraction, chat

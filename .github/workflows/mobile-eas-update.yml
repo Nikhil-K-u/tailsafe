@@ -1,0 +1,80 @@
+name: Mobile OTA update (EAS Update)
+
+# Pushes a JS/asset update to installed TailSafe mobile apps without an app store release.
+# - Every push to main that touches mobile/ publishes to the "preview" channel (internal testers).
+# - Run manually (Actions → "Mobile OTA update" → Run workflow) to publish to "production".
+# Requires the EXPO_TOKEN repository secret. Without it the job is skipped, so main stays green.
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**']
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'EAS Update channel'
+        type: choice
+        options: [preview, production]
+        default: preview
+      message:
+        description: 'Update message shown in the EAS dashboard'
+        required: false
+
+concurrency:
+  group: eas-update-${{ github.event.inputs.channel || 'preview' }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      CHANNEL: ${{ github.event.inputs.channel || 'preview' }}
+    steps:
+      - name: Check for EXPO_TOKEN
+        id: token
+        working-directory: .
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::EXPO_TOKEN secret is not set; skipping OTA publish. See mobile/README.md."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.token.outputs.present == 'true'
+
+      - uses: actions/setup-node@v6
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        if: steps.token.outputs.present == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        if: steps.token.outputs.present == 'true'
+        run: npm ci
+
+      - name: Typecheck
+        if: steps.token.outputs.present == 'true'
+        run: npx tsc --noEmit
+
+      - name: Publish update
+        if: steps.token.outputs.present == 'true'
+        env:
+          MESSAGE: ${{ github.event.inputs.message || github.event.head_commit.message }}
+        run: |
+          eas update --channel "$CHANNEL" --environment "$CHANNEL" \
+            --message "${MESSAGE:-Update from ${GITHUB_SHA::7}}" --non-interactive
